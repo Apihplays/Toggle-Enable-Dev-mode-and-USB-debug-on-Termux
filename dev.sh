@@ -23,9 +23,10 @@ get_setting() {
     local val
 
     # Method 1: content provider (most reliable on Android 14+/16)
+    # Output looks like: Result: Bundle[{value=1}]
     val=$(su -c "content call --uri content://settings/global \
         --method GET_global --arg '$key'" 2>/dev/null \
-        | grep -oP 'result=\K[^\s,}]+')
+        | sed -n 's/.*value=\([^,}]*\).*/\1/p')
 
     # Method 2: settings with system_server SELinux context
     if [ -z "$val" ] || [ "$val" = "null" ]; then
