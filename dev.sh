@@ -14,12 +14,57 @@ DIM='\033[2m'
 RESET='\033[0m'
 
 # ── Helpers ──────────────────────────────────────────────────
+# Android 14+/16 blocks `settings` via su due to SELinux context.
+# We use the content provider CLI as the primary method, with
+# fallbacks for maximum compatibility across root solutions.
+
 get_setting() {
-    su -c "settings get global $1" 2>/dev/null
+    local key="$1"
+    local val
+
+    # Method 1: content provider (most reliable on Android 14+/16)
+    val=$(su -c "content call --uri content://settings/global \
+        --method GET_global --arg '$key'" 2>/dev/null \
+        | grep -oP 'result=\K[^\s,}]+')
+
+    # Method 2: settings with system_server SELinux context
+    if [ -z "$val" ] || [ "$val" = "null" ]; then
+        val=$(su --context u:r:system_server:s0 -c \
+            "settings get global $key" 2>/dev/null)
+    fi
+
+    # Method 3: settings with full path (basic fallback)
+    if [ -z "$val" ] || [ "$val" = "null" ]; then
+        val=$(su -c "/system/bin/settings get global $key" 2>/dev/null)
+    fi
+
+    echo "$val"
 }
 
 set_setting() {
-    su -c "settings put global $1 $2" 2>/dev/null
+    local key="$1"
+    local value="$2"
+
+    # Method 1: content provider
+    if su -c "content call --uri content://settings/global \
+        --method PUT_global --arg '$key' \
+        --extra value:s:$value" >/dev/null 2>&1; then
+        return 0
+    fi
+
+    # Method 2: settings with system_server context
+    if su --context u:r:system_server:s0 -c \
+        "settings put global $key $value" 2>/dev/null; then
+        return 0
+    fi
+
+    # Method 3: settings with full path
+    if su -c "/system/bin/settings put global $key $value" 2>/dev/null; then
+        return 0
+    fi
+
+    echo -e "${RED}  ✖ Failed to set $key${RESET}" >&2
+    return 1
 }
 
 status_icon() {
