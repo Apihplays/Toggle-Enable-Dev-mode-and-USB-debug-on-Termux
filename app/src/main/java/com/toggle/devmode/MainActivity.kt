@@ -3,6 +3,7 @@ package com.toggle.devmode
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -37,6 +38,7 @@ fun ToggleScreen() {
     var devOptionsEnabled by remember { mutableStateOf(false) }
     var usbDebugEnabled by remember { mutableStateOf(false) }
     var mockLocationEnabled by remember { mutableStateOf(false) }
+    var isDevExpanded by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("Checking root access...") }
 
     val fakeGpsPackage = "com.theappninjas.fakegpsjoystick"
@@ -48,7 +50,7 @@ fun ToggleScreen() {
             if (rooted) {
                 val dev = RootShellManager.getSetting("development_settings_enabled") == "1"
                 val usb = RootShellManager.getSetting("adb_enabled") == "1"
-                val mockLoc = RootShellManager.isMockLocationEnabled(fakeGpsPackage)
+                val mockLoc = dev && RootShellManager.isMockLocationEnabled(fakeGpsPackage)
                 withContext(Dispatchers.Main) {
                     devOptionsEnabled = dev
                     usbDebugEnabled = usb
@@ -90,11 +92,14 @@ fun ToggleScreen() {
             )
 
             if (isRooted) {
+                // Card 1: Developer Options (Expandable)
                 Card(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(
@@ -102,7 +107,16 @@ fun ToggleScreen() {
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Developer Options", fontWeight = FontWeight.Bold)
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { isDevExpanded = !isDevExpanded },
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text("Developer Options", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text(if (isDevExpanded) "▲" else "▼", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
+                            }
                             Switch(
                                 checked = devOptionsEnabled,
                                 onCheckedChange = { checked ->
@@ -115,43 +129,56 @@ fun ToggleScreen() {
                             )
                         }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("USB Debugging", fontWeight = FontWeight.Bold)
-                            Switch(
-                                checked = usbDebugEnabled,
-                                onCheckedChange = { checked ->
-                                    coroutineScope.launch(Dispatchers.IO) {
-                                        val newVal = if (checked) "1" else "0"
-                                        RootShellManager.setSetting("adb_enabled", newVal)
-                                        refreshState()
-                                    }
+                        if (isDevExpanded) {
+                            HorizontalDivider()
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Mock Location App", fontWeight = FontWeight.Medium)
+                                    Text("Fake GPS Joystick", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
                                 }
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("Mock Location App", fontWeight = FontWeight.Bold)
-                                Text("Fake GPS Joystick", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
+                                Switch(
+                                    checked = mockLocationEnabled,
+                                    enabled = devOptionsEnabled,
+                                    onCheckedChange = { checked ->
+                                        coroutineScope.launch(Dispatchers.IO) {
+                                            RootShellManager.setMockLocationApp(fakeGpsPackage, checked)
+                                            refreshState()
+                                        }
+                                    }
+                                )
                             }
-                            Switch(
-                                checked = mockLocationEnabled,
-                                onCheckedChange = { checked ->
-                                    coroutineScope.launch(Dispatchers.IO) {
-                                        RootShellManager.setMockLocationApp(fakeGpsPackage, checked)
-                                        refreshState()
-                                    }
-                                }
-                            )
                         }
+                    }
+                }
+
+                // Card 2: USB Debugging
+                Card(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("USB Debugging", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Switch(
+                            checked = usbDebugEnabled,
+                            onCheckedChange = { checked ->
+                                coroutineScope.launch(Dispatchers.IO) {
+                                    val newVal = if (checked) "1" else "0"
+                                    RootShellManager.setSetting("adb_enabled", newVal)
+                                    refreshState()
+                                }
+                            }
+                        )
                     }
                 }
 
