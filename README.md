@@ -4,6 +4,19 @@
 
 ---
 
+## 📱 App Preview
+
+<p align="center">
+  <img src="docs/screenshot-main.png" alt="Main Screen (Collapsed)" width="45%"/>
+  <img src="docs/screenshot-live.png" alt="Expanded Developer Options with Mock Location & Searchable Picker" width="45%"/>
+</p>
+<p align="center">
+  <em>Left: Main screen with Developer Options & USB Debugging toggles and preset macros. <br/>
+  Right: Expanded Developer Options showing the Mock Location App toggle and searchable installed package picker.</em>
+</p>
+
+---
+
 ## ✨ Key Features
 
 1. **⚙️ Expandable Developer Options & USB Debugging Toggles**
@@ -27,19 +40,6 @@
 
 ---
 
-## 📱 App Preview
-
-<p align="center">
-  <img src="docs/screenshot-main.png" alt="Main Screen (Collapsed)" width="45%"/>
-  <img src="docs/screenshot-live.png" alt="Expanded Developer Options with Mock Location & Searchable Picker" width="45%"/>
-</p>
-<p align="center">
-  <em>Left: Main screen with Developer Options & USB Debugging toggles and preset macros. <br/>
-  Right: Expanded Developer Options showing the Mock Location App toggle and searchable installed package picker.</em>
-</p>
-
----
-
 ## 🏗️ Architecture & Tech Stack
 
 - **Platform**: Android 17 (compileSdk / targetSdk 35, minSdk 30).
@@ -57,42 +57,21 @@
 │   │   ├── MainActivity.kt         # Jetpack Compose UI, Material You, Searchable Picker, Macros
 │   │   └── RootShellManager.kt     # libsu root execution & 3-tier SELinux settings fallbacks
 │   └── src/main/AndroidManifest.xml # App manifest & configuration
-├── docs/superpowers/                 # Design specs and implementation plans
-├── AGENTS.md                         # Technical agent development guidelines
 └── README.md
 ```
 
 ---
 
-## 🛠️ How It Works (Workflow)
+## 📥 Installation & Downloads
 
-```mermaid
-graph TD
-    A[App Launch] --> B{Root Available?}
-    B -->|Yes| C[Load Saved Target Package & UI State]
-    B -->|No| D[Show Root Access Error Card]
-    C --> E[User Toggles Switch / Macro]
-    E --> F[Optimistic UI Update (Instant)]
-    F --> G[RootShellManager Multi-Strategy Execution]
-    G --> H[Settings Updated via Content Provider / su]
-```
-
----
-
-## 📥 Installation & Building
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Apihplays/Toggle-Enable-Dev-mode-and-USB-debug-on-Termux.git
-   ```
-2. Build the debug APK using Gradle:
-   ```bash
-   gradle assembleDebug
-   ```
-3. Install on your connected rooted device:
-   ```bash
-   adb install -r app/build/outputs/apk/debug/app-debug.apk
-   ```
+- **Quick Download**: Grab the signed release APK directly from [GitHub Releases](https://github.com/Apihplays/Toggle-Enable-Dev-mode-and-USB-debug-on-Termux/releases/tag/v1.0.0).
+- **Build from Source**:
+  ```bash
+  git clone https://github.com/Apihplays/Toggle-Enable-Dev-mode-and-USB-debug-on-Termux.git
+  cd Toggle-Enable-Dev-mode-and-USB-debug-on-Termux
+  gradle assembleRelease
+  adb install -r app/build/outputs/apk/release/app-release.apk
+  ```
 
 ---
 
