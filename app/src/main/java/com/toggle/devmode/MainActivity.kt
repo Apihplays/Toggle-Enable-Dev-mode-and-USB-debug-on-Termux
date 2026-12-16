@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -50,7 +52,6 @@ fun ToggleScreen() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("prefs", android.content.Context.MODE_PRIVATE) }
     var targetPackage by remember { mutableStateOf(prefs.getString("target_package", "com.theappninjas.fakegpsjoystick") ?: "com.theappninjas.fakegpsjoystick") }
-    var packageInput by remember { mutableStateOf(targetPackage) }
 
     val coroutineScope = rememberCoroutineScope()
     var isRooted by remember { mutableStateOf(false) }
@@ -176,24 +177,67 @@ fun ToggleScreen() {
                                     )
                                 }
 
+                                var searchQuery by remember { mutableStateOf("") }
+                                var installedPackages by remember { mutableStateOf(listOf<String>()) }
+                                var isLoadingPackages by remember { mutableStateOf(false) }
+
+                                LaunchedEffect(isDevExpanded) {
+                                    if (isDevExpanded && installedPackages.isEmpty()) {
+                                        isLoadingPackages = true
+                                        withContext(Dispatchers.IO) {
+                                            val pkgs = RootShellManager.getInstalledPackages()
+                                            withContext(Dispatchers.Main) {
+                                                installedPackages = pkgs
+                                                isLoadingPackages = false
+                                            }
+                                        }
+                                    }
+                                }
+
                                 OutlinedTextField(
-                                    value = packageInput,
-                                    onValueChange = { packageInput = it },
-                                    label = { Text("Target Package Name") },
+                                    value = searchQuery,
+                                    onValueChange = { searchQuery = it },
+                                    label = { Text("Search Installed Apps") },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true
                                 )
 
-                                Button(
-                                    onClick = {
-                                        targetPackage = packageInput.trim()
-                                        prefs.edit().putString("target_package", targetPackage).apply()
-                                        refreshState()
-                                    },
-                                    modifier = Modifier.align(Alignment.End),
-                                    enabled = packageInput.isNotBlank()
-                                ) {
-                                    Text("Save Package")
+                                val filteredPackages = installedPackages.filter { it.contains(searchQuery, ignoreCase = true) }
+
+                                if (isLoadingPackages) {
+                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 160.dp)
+                                    ) {
+                                        LazyColumn(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            items(filteredPackages) { pkg ->
+                                                Surface(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clickable {
+                                                            targetPackage = pkg
+                                                            prefs.edit().putString("target_package", targetPackage).apply()
+                                                            refreshState()
+                                                        },
+                                                    color = if (pkg == targetPackage) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                                    shape = MaterialTheme.shapes.small
+                                                ) {
+                                                    Text(
+                                                        text = pkg,
+                                                        modifier = Modifier.padding(8.dp),
+                                                        fontSize = 12.sp,
+                                                        fontWeight = if (pkg == targetPackage) FontWeight.Bold else FontWeight.Normal
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

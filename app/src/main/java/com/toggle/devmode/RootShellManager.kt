@@ -63,7 +63,8 @@ object RootShellManager {
     fun isMockLocationEnabled(packageName: String): Boolean {
         val result = Shell.cmd("settings get secure mock_location_app").exec()
         if (result.isSuccess && result.out.isNotEmpty()) {
-            return result.out[0].trim() == packageName
+            val value = result.out[0].trim()
+            return value.contains(packageName)
         }
         return false
     }
@@ -76,5 +77,18 @@ object RootShellManager {
         val r2 = Shell.cmd("settings put secure mock_location_app $appVal").exec()
         
         return r1.isSuccess && r2.isSuccess
+    }
+
+    fun getInstalledPackages(): List<String> {
+        val result = Shell.cmd("pm list packages -3").exec()
+        val packages = mutableListOf<String>()
+        if (result.isSuccess) {
+            for (line in result.out) {
+                if (line.startsWith("package:")) {
+                    packages.add(line.removePrefix("package:").trim())
+                }
+            }
+        }
+        return packages.sorted()
     }
 }
