@@ -36,7 +36,10 @@ fun ToggleScreen() {
     var isRooted by remember { mutableStateOf(false) }
     var devOptionsEnabled by remember { mutableStateOf(false) }
     var usbDebugEnabled by remember { mutableStateOf(false) }
+    var mockLocationEnabled by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("Checking root access...") }
+
+    val fakeGpsPackage = "com.theappninjas.fakegpsjoystick"
 
     fun refreshState() {
         coroutineScope.launch(Dispatchers.IO) {
@@ -45,9 +48,11 @@ fun ToggleScreen() {
             if (rooted) {
                 val dev = RootShellManager.getSetting("development_settings_enabled") == "1"
                 val usb = RootShellManager.getSetting("adb_enabled") == "1"
+                val mockLoc = RootShellManager.isMockLocationEnabled(fakeGpsPackage)
                 withContext(Dispatchers.Main) {
                     devOptionsEnabled = dev
                     usbDebugEnabled = usb
+                    mockLocationEnabled = mockLoc
                     statusMessage = "Root active"
                 }
             } else {
@@ -122,6 +127,26 @@ fun ToggleScreen() {
                                     coroutineScope.launch(Dispatchers.IO) {
                                         val newVal = if (checked) "1" else "0"
                                         RootShellManager.setSetting("adb_enabled", newVal)
+                                        refreshState()
+                                    }
+                                }
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Mock Location App", fontWeight = FontWeight.Bold)
+                                Text("Fake GPS Joystick", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
+                            }
+                            Switch(
+                                checked = mockLocationEnabled,
+                                onCheckedChange = { checked ->
+                                    coroutineScope.launch(Dispatchers.IO) {
+                                        RootShellManager.setMockLocationApp(fakeGpsPackage, checked)
                                         refreshState()
                                     }
                                 }
