@@ -27,6 +27,14 @@
 
 ---
 
+## 📱 App Preview
+
+<p align="center">
+  <img src="docs/screenshot.png" alt="RootDev & Spoof App UI" width="300"/>
+</p>
+
+---
+
 ## 🏗️ Architecture & Tech Stack
 
 - **Platform**: Android 17 (compileSdk / targetSdk 35, minSdk 30).
