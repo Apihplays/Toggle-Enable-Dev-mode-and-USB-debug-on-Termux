@@ -53,6 +53,7 @@ fun ToggleScreen() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("prefs", android.content.Context.MODE_PRIVATE) }
     var targetPackage by remember { mutableStateOf(prefs.getString("target_package", "com.theappninjas.fakegpsjoystick") ?: "com.theappninjas.fakegpsjoystick") }
+    var manualInput by remember { mutableStateOf(targetPackage) }
 
     val coroutineScope = rememberCoroutineScope()
     var isRooted by remember { mutableStateOf(false) }
@@ -228,6 +229,7 @@ fun ToggleScreen() {
                                                         .clickable {
                                                             targetPackage = pkg
                                                             prefs.edit().putString("target_package", targetPackage).apply()
+                                                            manualInput = pkg
                                                             refreshState()
                                                         },
                                                     color = if (pkg == targetPackage) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
@@ -243,6 +245,26 @@ fun ToggleScreen() {
                                             }
                                         }
                                     }
+                                }
+
+                                OutlinedTextField(
+                                    value = manualInput,
+                                    onValueChange = { manualInput = it },
+                                    label = { Text("Custom Package Name") },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
+
+                                Button(
+                                    onClick = {
+                                        targetPackage = manualInput.trim()
+                                        prefs.edit().putString("target_package", targetPackage).apply()
+                                        refreshState()
+                                    },
+                                    modifier = Modifier.align(Alignment.End),
+                                    enabled = manualInput.isNotBlank()
+                                ) {
+                                    Text("Save Custom Package")
                                 }
                             }
                         }
