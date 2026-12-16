@@ -1,14 +1,17 @@
 package com.toggle.devmode
 
 import android.os.Bundle
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -20,11 +23,22 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            Surface(
-                modifier = Modifier.fillMaxSize(),
-                color = MaterialTheme.colorScheme.background
-            ) {
-                ToggleScreen()
+            val context = LocalContext.current
+            val darkTheme = isSystemInDarkTheme()
+            val colorScheme = when {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                    if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+                }
+                darkTheme -> darkColorScheme()
+                else -> lightColorScheme()
+            }
+            MaterialTheme(colorScheme = colorScheme) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    ToggleScreen()
+                }
             }
         }
     }
@@ -180,6 +194,46 @@ fun ToggleScreen() {
                                 }
                             }
                         )
+                    }
+                }
+
+                // Preset Macro Buttons (Spoof On / Reset Off)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            devOptionsEnabled = true
+                            usbDebugEnabled = true
+                            mockLocationEnabled = true
+                            coroutineScope.launch(Dispatchers.IO) {
+                                RootShellManager.setSetting("development_settings_enabled", "1")
+                                RootShellManager.setSetting("adb_enabled", "1")
+                                RootShellManager.setMockLocationApp(fakeGpsPackage, true)
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                    ) {
+                        Text("🚀 Spoof On")
+                    }
+
+                    Button(
+                        onClick = {
+                            devOptionsEnabled = false
+                            usbDebugEnabled = false
+                            mockLocationEnabled = false
+                            coroutineScope.launch(Dispatchers.IO) {
+                                RootShellManager.setMockLocationApp(fakeGpsPackage, false)
+                                RootShellManager.setSetting("adb_enabled", "0")
+                                RootShellManager.setSetting("development_settings_enabled", "0")
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer)
+                    ) {
+                        Text("⏏️ Reset Off")
                     }
                 }
 
