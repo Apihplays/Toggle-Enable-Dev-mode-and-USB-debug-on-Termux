@@ -2,6 +2,7 @@ package com.toggle.devmode
 
 import android.os.Bundle
 import android.os.Build
+import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.lazy.LazyColumn
@@ -185,9 +186,20 @@ fun ToggleScreen() {
                                     if (isDevExpanded && installedPackages.isEmpty()) {
                                         isLoadingPackages = true
                                         withContext(Dispatchers.IO) {
-                                            val pkgs = RootShellManager.getInstalledPackages()
+                                            val pm = context.packageManager
+                                            val pkgs = pm.getInstalledPackages(PackageManager.GET_PERMISSIONS)
+                                            val capable = pkgs.filter { pkg ->
+                                                val perms = pkg.requestedPermissions
+                                                perms != null && perms.any { 
+                                                    it.contains("ACCESS_FINE_LOCATION", ignoreCase = true) || 
+                                                    it.contains("ACCESS_MOCK_LOCATION", ignoreCase = true)
+                                                }
+                                            }.map { it.packageName }.sorted()
+
+                                            val finalPkgs = if (capable.isNotEmpty()) capable else RootShellManager.getInstalledPackages()
+
                                             withContext(Dispatchers.Main) {
-                                                installedPackages = pkgs
+                                                installedPackages = finalPkgs
                                                 isLoadingPackages = false
                                             }
                                         }
