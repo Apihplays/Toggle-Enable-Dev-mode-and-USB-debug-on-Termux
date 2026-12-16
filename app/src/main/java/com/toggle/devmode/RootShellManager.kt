@@ -59,4 +59,22 @@ object RootShellManager {
         val r3 = Shell.cmd("/system/bin/settings put global $key $value").exec()
         return r3.isSuccess
     }
+
+    fun isMockLocationEnabled(packageName: String): Boolean {
+        val result = Shell.cmd("settings get secure mock_location_app").exec()
+        if (result.isSuccess && result.out.isNotEmpty()) {
+            return result.out[0].trim() == packageName
+        }
+        return false
+    }
+
+    fun setMockLocationApp(packageName: String, enable: Boolean): Boolean {
+        val mode = if (enable) "allow" else "ignore"
+        val appVal = if (enable) packageName else ""
+        
+        val r1 = Shell.cmd("appops set $packageName android:mock_location $mode").exec()
+        val r2 = Shell.cmd("settings put secure mock_location_app $appVal").exec()
+        
+        return r1.isSuccess && r2.isSuccess
+    }
 }

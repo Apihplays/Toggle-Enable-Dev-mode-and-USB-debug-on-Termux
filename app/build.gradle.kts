@@ -5,18 +5,21 @@ plugins {
 
 android {
     namespace = "com.toggle.devmode"
-    compileSdk = 37
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.toggle.devmode"
         minSdk = 30
-        targetSdk = 37
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
+        }
+        ndk {
+            abiFilters.addAll(setOf("arm64-v8a"))
         }
     }
 
@@ -55,8 +58,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     
     // libsu for root shell management
-    implementation("com.topjohnwu.superuser:libsu-core:5.2.2")
-    implementation("com.topjohnwu.superuser:libsu-io:5.2.2")
+    implementation("com.github.topjohnwu.libsu:core:5.2.2")
+    implementation("com.github.topjohnwu.libsu:io:5.2.2")
 
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
