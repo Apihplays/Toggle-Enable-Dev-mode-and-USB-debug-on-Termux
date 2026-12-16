@@ -89,12 +89,15 @@ fun ToggleScreen() {
         refreshState()
     }
 
+    val snackbarHostState = remember { SnackbarHostState() }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("RootDev & Spoof") }
             )
-        }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -104,12 +107,19 @@ fun ToggleScreen() {
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = statusMessage,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (isRooted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = if (isRooted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Text(
+                    text = statusMessage,
+                    modifier = Modifier.padding(12.dp),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isRooted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
 
             if (isRooted) {
                 // Card 1: Developer Options (Expandable)
@@ -134,7 +144,7 @@ fun ToggleScreen() {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("Developer Options", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text("⚙️ Developer Options", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 Text(if (isDevExpanded) "▲" else "▼", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
                             }
                             Switch(
@@ -164,7 +174,7 @@ fun ToggleScreen() {
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text("Mock Location App", fontWeight = FontWeight.Medium)
+                                        Text("📍 Mock Location App", fontWeight = FontWeight.Medium)
                                         Text(targetPackage, fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
                                     }
                                     Switch(
@@ -260,6 +270,9 @@ fun ToggleScreen() {
                                         targetPackage = manualInput.trim()
                                         prefs.edit().putString("target_package", targetPackage).apply()
                                         refreshState()
+                                        coroutineScope.launch {
+                                            snackbarHostState.showSnackbar("Package saved: $targetPackage")
+                                        }
                                     },
                                     modifier = Modifier.align(Alignment.End),
                                     enabled = manualInput.isNotBlank()
@@ -282,7 +295,7 @@ fun ToggleScreen() {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("USB Debugging", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text("🔌 USB Debugging", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Switch(
                             checked = usbDebugEnabled,
                             onCheckedChange = { checked ->
@@ -311,6 +324,9 @@ fun ToggleScreen() {
                                 RootShellManager.setSetting("adb_enabled", "1")
                                 RootShellManager.setMockLocationApp(targetPackage, true)
                             }
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar("🚀 Spoof Mode Activated!")
+                            }
                         },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
@@ -327,6 +343,9 @@ fun ToggleScreen() {
                                 RootShellManager.setMockLocationApp(targetPackage, false)
                                 RootShellManager.setSetting("adb_enabled", "0")
                                 RootShellManager.setSetting("development_settings_enabled", "0")
+                            }
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar("⏏️ Reset All Disabled")
                             }
                         },
                         modifier = Modifier.weight(1f),
