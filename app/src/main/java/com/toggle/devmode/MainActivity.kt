@@ -186,20 +186,13 @@ fun ToggleScreen() {
                                     if (isDevExpanded && installedPackages.isEmpty()) {
                                         isLoadingPackages = true
                                         withContext(Dispatchers.IO) {
-                                            val pm = context.packageManager
-                                            val pkgs = pm.getInstalledPackages(PackageManager.GET_PERMISSIONS)
-                                            val capable = pkgs.filter { pkg ->
-                                                val perms = pkg.requestedPermissions
-                                                perms != null && perms.any { 
-                                                    it.contains("ACCESS_FINE_LOCATION", ignoreCase = true) || 
-                                                    it.contains("ACCESS_MOCK_LOCATION", ignoreCase = true)
-                                                }
-                                            }.map { it.packageName }.sorted()
-
-                                            val finalPkgs = if (capable.isNotEmpty()) capable else RootShellManager.getInstalledPackages()
+                                            val allPkgs = RootShellManager.getInstalledPackages().toMutableSet()
+                                            allPkgs.add(targetPackage)
+                                            allPkgs.add("com.theappninjas.fakegpsjoystick")
+                                            allPkgs.add("com.lexa.fakegps")
 
                                             withContext(Dispatchers.Main) {
-                                                installedPackages = finalPkgs
+                                                installedPackages = allPkgs.sorted()
                                                 isLoadingPackages = false
                                             }
                                         }
