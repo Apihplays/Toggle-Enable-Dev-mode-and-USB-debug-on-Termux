@@ -120,10 +120,11 @@ fun ToggleScreen() {
                             Switch(
                                 checked = devOptionsEnabled,
                                 onCheckedChange = { checked ->
+                                    devOptionsEnabled = checked
+                                    if (!checked) mockLocationEnabled = false
                                     coroutineScope.launch(Dispatchers.IO) {
                                         val newVal = if (checked) "1" else "0"
                                         RootShellManager.setSetting("development_settings_enabled", newVal)
-                                        refreshState()
                                     }
                                 }
                             )
@@ -146,9 +147,9 @@ fun ToggleScreen() {
                                     checked = mockLocationEnabled,
                                     enabled = devOptionsEnabled,
                                     onCheckedChange = { checked ->
+                                        mockLocationEnabled = checked
                                         coroutineScope.launch(Dispatchers.IO) {
                                             RootShellManager.setMockLocationApp(fakeGpsPackage, checked)
-                                            refreshState()
                                         }
                                     }
                                 )
@@ -172,10 +173,10 @@ fun ToggleScreen() {
                         Switch(
                             checked = usbDebugEnabled,
                             onCheckedChange = { checked ->
+                                usbDebugEnabled = checked
                                 coroutineScope.launch(Dispatchers.IO) {
                                     val newVal = if (checked) "1" else "0"
                                     RootShellManager.setSetting("adb_enabled", newVal)
-                                    refreshState()
                                 }
                             }
                         )
