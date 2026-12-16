@@ -86,7 +86,7 @@ fun ToggleScreen() {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Android 17 Dev Toggle") }
+                title = { Text("RootDev & Spoof") }
             )
         }
     ) { padding ->
