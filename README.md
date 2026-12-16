@@ -31,7 +31,11 @@
 
 <p align="center">
   <img src="docs/screenshot-main.png" alt="Main Screen (Collapsed)" width="45%"/>
-  <img src="docs/screenshot-expanded.png" alt="Developer Options Expanded (Mock Location & Picker)" width="45%"/>
+  <img src="docs/screenshot-live.png" alt="Expanded Developer Options with Mock Location & Searchable Picker" width="45%"/>
+</p>
+<p align="center">
+  <em>Left: Main screen with Developer Options & USB Debugging toggles and preset macros. <br/>
+  Right: Expanded Developer Options showing the Mock Location App toggle and searchable installed package picker.</em>
 </p>
 
 ---
