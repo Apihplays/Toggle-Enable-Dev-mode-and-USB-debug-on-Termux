@@ -30,7 +30,8 @@
 ## 📱 App Preview
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="RootDev & Spoof App UI" width="300"/>
+  <img src="docs/screenshot-main.png" alt="Main Screen (Collapsed)" width="45%"/>
+  <img src="docs/screenshot-expanded.png" alt="Developer Options Expanded (Mock Location & Picker)" width="45%"/>
 </p>
 
 ---
