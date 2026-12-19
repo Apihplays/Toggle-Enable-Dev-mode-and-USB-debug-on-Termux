@@ -191,121 +191,31 @@ fun ToggleScreen() {
                                     )
                                 }
 
-                                var searchQuery by remember { mutableStateOf("") }
-                                var appList by remember { mutableStateOf(listOf<AppItem>()) }
-                                var isLoadingPackages by remember { mutableStateOf(false) }
-                                var pendingSelectedApp by remember { mutableStateOf<AppItem?>(null) }
-
-                                LaunchedEffect(isDevExpanded) {
-                                    if (isDevExpanded && appList.isEmpty()) {
-                                        isLoadingPackages = true
-                                        withContext(Dispatchers.IO) {
-                                            val pm = context.packageManager
-                                            val rawPkgs = RootShellManager.getInstalledPackages().toMutableSet()
-                                            rawPkgs.add(targetPackage)
-                                            rawPkgs.add("com.theappninjas.fakegpsjoystick")
-                                            rawPkgs.add("com.lexa.fakegps")
-
-                                            val items = rawPkgs.map { pkgName ->
-                                                val appName = try {
-                                                    val appInfo = pm.getApplicationInfo(pkgName, 0)
-                                                    pm.getApplicationLabel(appInfo).toString()
-                                                } catch (e: Exception) {
-                                                    pkgName
-                                                }
-                                                AppItem(pkgName, appName)
-                                            }.sortedBy { it.appName.lowercase() }
-
-                                            withContext(Dispatchers.Main) {
-                                                appList = items
-                                                isLoadingPackages = false
-                                            }
-                                        }
-                                    }
-                                }
-
-                                OutlinedTextField(
-                                    value = searchQuery,
-                                    onValueChange = { searchQuery = it },
-                                    label = { Text("Search Installed Apps") },
+                                Text("Popular Mock Apps (Tap to Select):", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
+                                Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    singleLine = true
-                                )
-
-                                val filteredApps = appList.filter { 
-                                    it.appName.contains(searchQuery, ignoreCase = true) || 
-                                    it.packageName.contains(searchQuery, ignoreCase = true) 
-                                }
-
-                                if (isLoadingPackages) {
-                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(max = 180.dp)
-                                    ) {
-                                        LazyColumn(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            items(filteredApps) { app ->
-                                                Surface(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .clickable { pendingSelectedApp = app },
-                                                    color = if (app.packageName == targetPackage) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                                    shape = MaterialTheme.shapes.small
-                                                ) {
-                                                    Column(modifier = Modifier.padding(8.dp)) {
-                                                        Text(
-                                                            text = app.appName,
-                                                            fontSize = 13.sp,
-                                                            fontWeight = if (app.packageName == targetPackage) FontWeight.Bold else FontWeight.Medium
-                                                        )
-                                                        if (app.appName != app.packageName) {
-                                                            Text(
-                                                                text = app.packageName,
-                                                                fontSize = 10.sp,
-                                                                color = MaterialTheme.colorScheme.outline
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                if (pendingSelectedApp != null) {
-                                    AlertDialog(
-                                        onDismissRequest = { pendingSelectedApp = null },
-                                        title = { Text("Confirm Mock Location Target") },
-                                        text = { Text("Set \"${pendingSelectedApp?.appName}\"\n(${pendingSelectedApp?.packageName})\nas the mock location app?") },
-                                        confirmButton = {
-                                            TextButton(
-                                                onClick = {
-                                                    pendingSelectedApp?.let { app ->
-                                                        targetPackage = app.packageName
-                                                        prefs.edit().putString("target_package", targetPackage).apply()
-                                                        manualInput = app.packageName
-                                                        refreshState()
-                                                        coroutineScope.launch {
-                                                            snackbarHostState.showSnackbar("Target set: ${app.appName}")
-                                                        }
-                                                    }
-                                                    pendingSelectedApp = null
-                                                }
-                                            ) {
-                                                Text("Confirm & Apply")
-                                            }
-                                        },
-                                        dismissButton = {
-                                            TextButton(onClick = { pendingSelectedApp = null }) {
-                                                Text("Cancel")
-                                            }
-                                        }
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    val popularApps = listOf(
+                                        "Joystick" to "com.theappninjas.fakegpsjoystick",
+                                        "Lexa" to "com.lexa.fakegps",
+                                        "Emulator" to "com.incorporateapps.fakegps.fre"
                                     )
+                                    popularApps.forEach { (label, pkg) ->
+                                        FilterChip(
+                                            selected = targetPackage == pkg,
+                                            onClick = {
+                                                targetPackage = pkg
+                                                prefs.edit().putString("target_package", targetPackage).apply()
+                                                manualInput = pkg
+                                                refreshState()
+                                                coroutineScope.launch {
+                                                    snackbarHostState.showSnackbar("Target set: $label")
+                                                }
+                                            },
+                                            label = { Text(label, fontSize = 11.sp) }
+                                        )
+                                    }
                                 }
 
                                 OutlinedTextField(
