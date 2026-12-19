@@ -22,6 +22,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+data class AppItem(val packageName: String, val appName: String)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -190,20 +192,32 @@ fun ToggleScreen() {
                                 }
 
                                 var searchQuery by remember { mutableStateOf("") }
-                                var installedPackages by remember { mutableStateOf(listOf<String>()) }
+                                var appList by remember { mutableStateOf(listOf<AppItem>()) }
                                 var isLoadingPackages by remember { mutableStateOf(false) }
+                                var pendingSelectedApp by remember { mutableStateOf<AppItem?>(null) }
 
                                 LaunchedEffect(isDevExpanded) {
-                                    if (isDevExpanded && installedPackages.isEmpty()) {
+                                    if (isDevExpanded && appList.isEmpty()) {
                                         isLoadingPackages = true
                                         withContext(Dispatchers.IO) {
-                                            val allPkgs = RootShellManager.getInstalledPackages().toMutableSet()
-                                            allPkgs.add(targetPackage)
-                                            allPkgs.add("com.theappninjas.fakegpsjoystick")
-                                            allPkgs.add("com.lexa.fakegps")
+                                            val pm = context.packageManager
+                                            val rawPkgs = RootShellManager.getInstalledPackages().toMutableSet()
+                                            rawPkgs.add(targetPackage)
+                                            rawPkgs.add("com.theappninjas.fakegpsjoystick")
+                                            rawPkgs.add("com.lexa.fakegps")
+
+                                            val items = rawPkgs.map { pkgName ->
+                                                val appName = try {
+                                                    val appInfo = pm.getApplicationInfo(pkgName, 0)
+                                                    pm.getApplicationLabel(appInfo).toString()
+                                                } catch (e: Exception) {
+                                                    pkgName
+                                                }
+                                                AppItem(pkgName, appName)
+                                            }.sortedBy { it.appName.lowercase() }
 
                                             withContext(Dispatchers.Main) {
-                                                installedPackages = allPkgs.sorted()
+                                                appList = items
                                                 isLoadingPackages = false
                                             }
                                         }
@@ -218,7 +232,10 @@ fun ToggleScreen() {
                                     singleLine = true
                                 )
 
-                                val filteredPackages = installedPackages.filter { it.contains(searchQuery, ignoreCase = true) }
+                                val filteredApps = appList.filter { 
+                                    it.appName.contains(searchQuery, ignoreCase = true) || 
+                                    it.packageName.contains(searchQuery, ignoreCase = true) 
+                                }
 
                                 if (isLoadingPackages) {
                                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -226,35 +243,67 @@ fun ToggleScreen() {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .heightIn(max = 160.dp)
+                                            .heightIn(max = 180.dp)
                                     ) {
                                         LazyColumn(
                                             modifier = Modifier.fillMaxWidth(),
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            items(filteredPackages) { pkg ->
+                                            items(filteredApps) { app ->
                                                 Surface(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .clickable {
-                                                            targetPackage = pkg
-                                                            prefs.edit().putString("target_package", targetPackage).apply()
-                                                            manualInput = pkg
-                                                            refreshState()
-                                                        },
-                                                    color = if (pkg == targetPackage) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                                        .clickable { pendingSelectedApp = app },
+                                                    color = if (app.packageName == targetPackage) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                                                     shape = MaterialTheme.shapes.small
                                                 ) {
-                                                    Text(
-                                                        text = pkg,
-                                                        modifier = Modifier.padding(8.dp),
-                                                        fontSize = 12.sp,
-                                                        fontWeight = if (pkg == targetPackage) FontWeight.Bold else FontWeight.Normal
-                                                    )
+                                                    Column(modifier = Modifier.padding(8.dp)) {
+                                                        Text(
+                                                            text = app.appName,
+                                                            fontSize = 13.sp,
+                                                            fontWeight = if (app.packageName == targetPackage) FontWeight.Bold else FontWeight.Medium
+                                                        )
+                                                        Text(
+                                                            text = app.packageName,
+                                                            fontSize = 10.sp,
+                                                            color = MaterialTheme.colorScheme.outline
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
                                     }
+                                }
+
+                                if (pendingSelectedApp != null) {
+                                    AlertDialog(
+                                        onDismissRequest = { pendingSelectedApp = null },
+                                        title = { Text("Confirm Mock Location Target") },
+                                        text = { Text("Set \"${pendingSelectedApp?.appName}\"\n(${pendingSelectedApp?.packageName})\nas the mock location app?") },
+                                        confirmButton = {
+                                            TextButton(
+                                                onClick = {
+                                                    pendingSelectedApp?.let { app ->
+                                                        targetPackage = app.packageName
+                                                        prefs.edit().putString("target_package", targetPackage).apply()
+                                                        manualInput = app.packageName
+                                                        refreshState()
+                                                        coroutineScope.launch {
+                                                            snackbarHostState.showSnackbar("Target set: ${app.appName}")
+                                                        }
+                                                    }
+                                                    pendingSelectedApp = null
+                                                }
+                                            ) {
+                                                Text("Confirm & Apply")
+                                            }
+                                        },
+                                        dismissButton = {
+                                            TextButton(onClick = { pendingSelectedApp = null }) {
+                                                Text("Cancel")
+                                            }
+                                        }
+                                    )
                                 }
 
                                 OutlinedTextField(
