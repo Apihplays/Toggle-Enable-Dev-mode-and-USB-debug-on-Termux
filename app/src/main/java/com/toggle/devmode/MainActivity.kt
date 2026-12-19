@@ -263,11 +263,13 @@ fun ToggleScreen() {
                                                             fontSize = 13.sp,
                                                             fontWeight = if (app.packageName == targetPackage) FontWeight.Bold else FontWeight.Medium
                                                         )
-                                                        Text(
-                                                            text = app.packageName,
-                                                            fontSize = 10.sp,
-                                                            color = MaterialTheme.colorScheme.outline
-                                                        )
+                                                        if (app.appName != app.packageName) {
+                                                            Text(
+                                                                text = app.packageName,
+                                                                fontSize = 10.sp,
+                                                                color = MaterialTheme.colorScheme.outline
+                                                            )
+                                                        }
                                                     }
                                                 }
                                             }
